@@ -1,23 +1,23 @@
 FROM pytorch/pytorch:2.2.1-cuda12.1-cudnn8-runtime
 
-# For GPU support, please choose the proper tag from https://hub.docker.com/r/pytorch/pytorch/tags
-
-RUN apt-get clean && apt-get update && apt-get install -y \  
-    curl \  
-    vim \  
-    git \  
+# Use Tsinghua apt mirror
+RUN sed -i 's@//.*archive.ubuntu.com@//mirrors.tuna.tsinghua.edu.cn@g' /etc/apt/sources.list && \
+    apt-get clean && apt-get update && apt-get install -y \
+    curl \
+    vim \
     build-essential \
-    coreutils \
-    && rm -rf /var/lib/apt/lists/* 
+    && rm -rf /var/lib/apt/lists/*
 
-RUN git clone https://github.com/microsoft/qlib.git
+# Use Tsinghua PyPI mirror
+RUN pip config set global.index-url https://pypi.tuna.tsinghua.edu.cn/simple
+
+# Copy qlib source (pre-cloned from Gitee with correct commit)
+COPY qlib /workspace/qlib
 
 WORKDIR /workspace/qlib
 
-RUN git fetch && git reset 2fb9380b342556ddb50a4b24e4fe8655d548b2b8 --hard
-
 RUN python -m pip install --upgrade cython
-RUN python -m pip install -e .
+RUN SETUPTOOLS_SCM_PRETEND_VERSION=0.9.8 python -m pip install -e .
 
 RUN pip install catboost
 RUN pip install xgboost
